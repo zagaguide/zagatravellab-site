@@ -120,7 +120,7 @@
     var sumW = R.reduce(function (t, r) { return t + r.width; }, 0);
     var origGap = (lastR.right - firstR.left - sumW) / Math.max(1, nav.length - 1);
     if (lr.left - lastR.right >= bw + 32) {
-      hb.style.left = (lastR.right - abr.left + 16) + 'px';
+      hb.style.left = (lastR.right - abr.left + (zn ? Math.min(48, parseFloat(zn.style.gap) || 16) : 16)) + 'px';
     } else {
       var gap = Math.min(origGap, (end - start - sumW - bw) / nav.length);
       if (gap < 16) { hb.style.display = 'none'; return; }
