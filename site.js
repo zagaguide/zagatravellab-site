@@ -104,7 +104,10 @@
     var ab = h.querySelector('.t396__artboard'); if (!ab) return;
     if (hb.parentNode !== ab) ab.appendChild(hb);
     var els = [].slice.call(ab.querySelectorAll('.tn-elem')).filter(function (e) { return e.offsetWidth > 0; });
-    var nav = els.filter(function (e) { return NAV.indexOf((e.textContent || '').trim()) !== -1; });
+    if (window.ztMenu) window.ztMenu();
+    /* своё верхнее меню (раздел 6) — одна строка вместо пунктов Zero */
+    var zn = ab.querySelector('.zt-nav');
+    var nav = zn ? (zn.style.display === 'none' ? [] : [zn]) : els.filter(function (e) { return NAV.indexOf((e.textContent || '').trim()) !== -1; });
     var lang = ab.querySelector('.lang-switch');
     nav.forEach(function (e) { e.style.transform = ''; });
     if (!n || window.innerWidth < 1200 || !nav.length || !lang) { hb.style.display = 'none'; return; }
@@ -300,5 +303,86 @@
     window.addEventListener('load', scan);
     setTimeout(scan, 2000);
     setTimeout(scan, 5000);
+  })();
+  /* 6. Меню (09.12.2026, Артур): вверху «Туры · Направления · Услуги · Отзывы · FAQ · Ещё ▾» (в «Ещё» — О нас, Контакты, Блог);
+        в телефонном меню — «Услуги» после «Направлений» и «FAQ» вместо «Частых вопросов». Только русская шапка.
+        Пункты Zero-шапки остаются на месте невидимыми (по ним считаются шрифт и положение), поверх — своя строка .zt-nav. */
+  (function () {
+    var H = 'rec2603105501', M = 'rec5560991501';
+    var OLD = ['Туры', 'Направления', 'О нас', 'Отзывы', 'Контакты', 'Частые вопросы', 'Блог'];
+    css('#' + H + ' .zt-nav-old{visibility:hidden!important;pointer-events:none!important}' +
+      '.zt-nav{position:absolute;z-index:4;display:none;align-items:center;white-space:nowrap}' +
+      '.zt-nav>a,.zt-nav__more>button{color:inherit;text-decoration:none;background:none;border:0;padding:0;margin:0;font:inherit;line-height:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:.35em}' +
+      '.zt-nav a:hover,.zt-nav__more>button:hover{color:#0b75a0}' +
+      '.zt-nav__more{position:relative}' +
+      '.zt-nav__more svg{width:.62em;height:.4em}' +
+      '.zt-nav__dd{position:absolute;left:-22px;top:calc(100% + 18px);display:none;flex-direction:column;min-width:170px;padding:10px 0;border-radius:18px;background:#d6eaf3;box-shadow:0 10px 30px rgba(0,0,0,.12)}' +
+      '.zt-nav__dd::before{content:"";position:absolute;left:0;right:0;top:-20px;height:20px}' +
+      '.zt-nav__more:hover .zt-nav__dd,.zt-nav__more.is-open .zt-nav__dd{display:flex}' +
+      '.zt-nav__dd a{padding:10px 22px;color:inherit;text-decoration:none}');
+    function txt(e) { return (e.textContent || '').trim(); }
+    function find(root) {
+      var r = {};
+      [].forEach.call(root.querySelectorAll('.tn-elem'), function (e) { var t = txt(e); if (OLD.indexOf(t) !== -1 && !r[t]) r[t] = e; });
+      return r;
+    }
+    function href(e, d) { var a = e && e.querySelector('a'); return (a && a.getAttribute('href')) || d; }
+    function box(e) { var r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }
+    var nav = null;
+    function desktop() {
+      var h = document.getElementById(H); if (!h) return;
+      var ab = h.querySelector('.t396__artboard'); if (!ab) return;
+      var o = find(ab); if (!o['Туры'] || !o['Направления']) return;
+      if (!nav) {
+        var top = [['Туры', href(o['Туры'], '/#routes')], ['Направления', href(o['Направления'], '/destinations')], ['Услуги', '/services'],
+                   ['Отзывы', href(o['Отзывы'], '/#reviews')], ['FAQ', href(o['Частые вопросы'], '/faq')]];
+        var more = [['О нас', href(o['О нас'], '/#about')], ['Контакты', href(o['Контакты'], '/#contacts')], ['Блог', href(o['Блог'], '/blog')]];
+        function links(l) { return l.map(function (x) { return '<a href="' + x[1] + '">' + x[0] + '</a>'; }).join(''); }
+        nav = document.createElement('nav'); nav.className = 'zt-nav'; nav.setAttribute('aria-label', 'Меню');
+        nav.innerHTML = links(top) + '<div class="zt-nav__more"><button type="button" aria-expanded="false" aria-haspopup="true">Ещё' +
+          '<svg viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"></path></svg></button><div class="zt-nav__dd">' + links(more) + '</div></div>';
+        var mw = nav.querySelector('.zt-nav__more'), btn = mw.querySelector('button');
+        btn.addEventListener('click', function (ev) { ev.preventDefault(); var on = !mw.classList.contains('is-open'); mw.classList.toggle('is-open', on); btn.setAttribute('aria-expanded', on); });
+        document.addEventListener('click', function (ev) { if (!mw.contains(ev.target)) { mw.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); } });
+        ab.appendChild(nav);
+      }
+      OLD.forEach(function (t) { if (o[t]) o[t].classList.add('zt-nav-old'); });
+      var t = o['Туры'];
+      if (!t.offsetWidth || getComputedStyle(t).display === 'none') { nav.style.display = 'none'; return; }
+      var abr = ab.getBoundingClientRect(), tr = box(t), nr = box(o['Направления']);
+      var atom = t.querySelector('.tn-atom') || t, cs = getComputedStyle(atom);
+      nav.style.display = 'flex';
+      nav.style.fontFamily = cs.fontFamily; nav.style.fontWeight = cs.fontWeight; nav.style.color = cs.color;
+      nav.style.fontSize = cs.fontSize; nav.style.lineHeight = tr.height + 'px';
+      /* Тильда масштабирует элементы Zero на широких экранах — размер шрифта подгоняем по ширине «Туры» на экране */
+      var w0 = box(nav.firstChild).width; if (w0) nav.style.fontSize = parseFloat(cs.fontSize) * tr.width / w0 + 'px';
+      nav.style.gap = Math.max(16, nr.left - tr.right) + 'px';
+      nav.style.left = (tr.left - abr.left) + 'px'; nav.style.top = (tr.top - abr.top) + 'px';
+    }
+    function phone() {
+      var m = document.getElementById(M); if (!m || m.getAttribute('data-zt-menu')) return;
+      var o = find(m), d = o['Направления'], f = o['Частые вопросы'];
+      if (!d || !o['Туры'] || !d.offsetHeight) return;   /* меню ещё закрыто — посчитаем при открытии */
+      m.setAttribute('data-zt-menu', '1');
+      if (f) (function walk(n) { [].forEach.call(n.childNodes, function (c) { if (c.nodeType === 3 && c.textContent.trim() === 'Частые вопросы') c.textContent = c.textContent.replace('Частые вопросы', 'FAQ'); else walk(c); }); })(f);
+      var step = d.getBoundingClientRect().top - o['Туры'].getBoundingClientRect().top;
+      var dTop = d.getBoundingClientRect().top;
+      var s = d.cloneNode(true);
+      (function walk(n) { [].forEach.call(n.childNodes, function (c) { if (c.nodeType === 3 && c.textContent.trim() === 'Направления') c.textContent = c.textContent.replace('Направления', 'Услуги'); else walk(c); }); })(s);
+      [].forEach.call(s.querySelectorAll('a'), function (a) { a.setAttribute('href', '/services'); });
+      d.parentNode.insertBefore(s, d.nextSibling);
+      var below = [s];
+      [].forEach.call(m.querySelectorAll('.tn-elem'), function (e) { var t = txt(e); if (OLD.indexOf(t) !== -1 || t === 'FAQ') if (e !== d && e.getBoundingClientRect().top > dTop + 1) below.push(e); });
+      /* Тильда масштабирует Zero под ширину экрана — сдвиг делим на масштаб элемента */
+      below.forEach(function (e) { var sc = e.offsetHeight ? e.getBoundingClientRect().height / e.offsetHeight : 1; e.style.transform = 'translateY(' + step / (sc || 1) + 'px)'; });
+    }
+    window.ztMenu = desktop;
+    function run() { desktop(); phone(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+    window.addEventListener('load', run);
+    var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(desktop, 300); setTimeout(desktop, 1000); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(desktop);
+    setTimeout(run, 1200);
+    document.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('a[href="#menuru"]'); if (a) setTimeout(phone, 800); }, true);   /* после анимации открытия: во время неё расстояния между строками меряются неверно */
   })();
 })();
