@@ -385,4 +385,28 @@
     setTimeout(run, 1200);
     document.addEventListener('click', function (ev) { var a = ev.target.closest && ev.target.closest('a[href="#menuru"]'); if (a) setTimeout(phone, 800); }, true);   /* после анимации открытия: во время неё расстояния между строками меряются неверно */
   })();
+
+  /* 7. Якоря (#book и др.) — не под закреплённой шапкой (14.12.2026).
+        Блок Тильды T270 прокручивает к якорю сам (t270_getTarget: верх элемента − offset, offset = −3)
+        и не знает про fixed-шапку из раздела 1: заголовок блока уходил под меню.
+        Добавляем к его отступу высоту шапки (--zt-hh); при заходе по ссылке с якорем — досдвигаем после его прокрутки. */
+  (function () {
+    function pad() { return parseInt(getComputedStyle(document.documentElement).getPropertyValue('--zt-hh'), 10) || 0; }
+    function patch() {
+      var f = window.t270_getTarget;
+      if (typeof f !== 'function' || f.zt) return !!f;
+      var w = function (hash, offset) { return f.call(this, hash, (parseInt(offset, 10) || 0) + pad()); };
+      w.zt = true; window.t270_getTarget = w; return true;
+    }
+    var n = 0, t = setInterval(function () { if (patch() || ++n > 40) clearInterval(t); }, 100);
+    function fixHash() {
+      var h = location.hash, el;
+      if (!h || h.length < 2 || h.indexOf('#!') === 0 || h === '#route' || h === '#menuru') return;
+      try { el = document.getElementById(decodeURIComponent(h.slice(1))); } catch (e) { return; }
+      if (!el) return;
+      var top = el.getBoundingClientRect().top, p = pad();
+      if (p && top > -40 && top < p - 4) window.scrollBy(0, top - p);
+    }
+    window.addEventListener('load', function () { setTimeout(fixHash, 1300); });
+  })();
 })();
